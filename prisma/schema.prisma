@@ -1,0 +1,172 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Product {
+  id              String     @id @default(cuid())
+  title           String
+  description     String?
+  price           Float
+  discountedPrice Float?
+  stock           Int?       @default(0)
+  status          String?    @default("available")
+  imgs            Json?
+  weight          Float?
+  weightUnit      String?    @default("kilo")
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  bestSeller      Boolean    @default(false)
+  hidden          Boolean    @default(false)
+  reviews         Review[]
+  categories      Category[] @relation("ProductToCategory")
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  rating    Int
+  comment   String
+  userName  String
+  userEmail String
+  createdAt DateTime @default(now())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  phone     String?
+  password  String
+  role      String   @default("user")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Order {
+  id           String   @id @default(cuid())
+  userId       String
+  name         String
+  deliveryTime String
+  phone        String
+  address      String
+  status       String   @default("pending")
+  currency     String   @default("د.ك")
+  total        Float
+  items        Json
+  country      String   @default("Kuwait")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model ConversionMessage {
+  id           String     @id @default(cuid())
+  message      String
+  displayTime  Int        @default(5)
+  conversionId String
+  conversion   Conversion @relation(fields: [conversionId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  color        String?
+  textColor    String?
+}
+
+model Conversion {
+  id          String              @id @default(cuid())
+  ip          String
+  userId      String              @default("anonymous")
+  userAgent   String?
+  currentStep String              @default("cart")
+  domain      String
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  completed   Boolean             @default(false)
+  steps       ConversionStep[]
+  messages    ConversionMessage[]
+}
+
+model ConversionStep {
+  id           String     @id @default(cuid())
+  stepType     String
+  data         Json
+  timestamp    DateTime   @default(now())
+  conversionId String
+  conversion   Conversion @relation(fields: [conversionId], references: [id], onDelete: Cascade)
+}
+
+model FCMToken {
+  id         String   @id @default(cuid())
+  token      String
+  user_id    String   @default("anonymous")
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  @@unique([token, user_id])
+}
+
+model Menu {
+  id         String     @id @default(cuid())
+  title      String
+  path       String
+  newTab     Boolean    @default(false)
+  categories Category[] @relation("MenuToCategory")
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  description String?
+  slug        String    @unique
+  products    Product[] @relation("ProductToCategory")
+  menus       Menu[]    @relation("MenuToCategory")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Visitor {
+  id          String   @id @default(cuid())
+  ip          String
+  country     String?
+  city        String?
+  region      String?
+  userAgent   String?
+  browser     String?
+  os          String?
+  device      String?
+  referrer    String?
+  path        String
+  queryParams Json?
+  visitedAt   DateTime @default(now())
+  sessionId   String?
+  userId      String?  @default("anonymous")
+}
+
+model Setting {
+  key       String   @id
+  value     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Translation {
+  id          String   @id @default(cuid())
+  arabicText  String
+  englishText String
+  category    String? // optional category for grouping (e.g., "navigation", "products", "common")
+  context     String? // optional context for better translation management
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([arabicText, category])
+  @@index([arabicText])
+  @@index([category])
+}
